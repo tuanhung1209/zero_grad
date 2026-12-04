@@ -1,6 +1,7 @@
 const std = @import("std");
 const Graph = @import("value.zig").Graph;
 const Value = @import("value.zig").Graph.Value;
+const draw_dot = @import("draw_dot.zig").draw_dot;
 
 pub fn main(init: std.process.Init) anyerror!void {
     //const io = init.io;
@@ -20,4 +21,6 @@ pub fn main(init: std.process.Init) anyerror!void {
     std.debug.print("b*c: {f}\n", .{b.mul(c)});
     std.debug.print("res: {f}\n", .{res});
     std.debug.print("res1: {f}\n", .{res1});
+
+    draw_dot(res);
 }
