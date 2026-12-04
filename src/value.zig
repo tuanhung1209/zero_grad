@@ -5,6 +5,7 @@ pub const Graph = struct {
     const Self = @This();
 
     arena: std.heap.ArenaAllocator = undefined,
+    //io: std.Io = undefined,
 
     pub const Value = struct {
         const vSelf = @This();
@@ -12,18 +13,37 @@ pub const Graph = struct {
         data: f64 = undefined,
         graph: *Graph = undefined,
 
+        // TODO : added tag union here
         _prev: [2]?*Value = .{ null, null },
+        _op: []const u8 = "",
 
         pub fn add(self: *vSelf, other: *Value) *Value {
             const res: *Value = self.graph.val(self.data + other.data);
             res._prev = .{ self, other };
+            res._op = "+";
             return res;
         }
 
         pub fn mul(self: *vSelf, other: *Value) *Value {
             const res: *Value = self.graph.val(self.data * other.data);
             res._prev = .{ self, other };
+            res._op = "*";
             return res;
+        }
+
+        // help per function
+        // TODO : in future might wnat to  do separate value children etc etc
+        /// format for *Value
+        pub fn format(self: vSelf, writer: *std.Io.Writer) std.Io.Writer.Error!void {
+            try writer.print("Value(data={d}, prev={{", .{self.data});
+            if (self._prev[0]) |c0| try writer.print("{d}", .{c0.data});
+            if (self._prev[1]) |c1| try writer.print(", {d}}}", .{c1.data});
+            if (std.mem.eql(u8, self._op, "")) {
+                try writer.print("}})", .{});
+                return;
+            }
+            try writer.print(", op={s}", .{self._op});
+            try writer.print(")", .{});
         }
     };
 
