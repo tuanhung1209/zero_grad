@@ -1,5 +1,14 @@
 const std = @import("std");
 
+// can do this way or each op with dedicated pointer function
+const Op = union(enum) {
+    none,
+    add,
+    mul,
+    pow,
+    tanh,
+};
+
 pub const Graph = struct {
     // might need to have arena allocator
     const Self = @This();
@@ -12,17 +21,23 @@ pub const Graph = struct {
 
         graph: *Graph = undefined,
         label: []const u8 = "",
-        // TODO : added tag union here
+
+        // TODO :
+        // _backward it gonna be hard to implement here
+
+        // deffitenly tagged union will come into play
+        // bassicly _backward have to check what this node when doing op
+        // have what effect and what function to call when that *Value get call backward
         data: f64 = undefined,
         grad: f64 = undefined,
         _prev: [2]?*Value = .{ null, null },
-        _op: []const u8 = "",
+        _op: Op = .none,
 
         pub fn add(self: *vSelf, other: *Value) *Value {
             const res: *Value = self.graph.val(self.data + other.data);
             res._prev = .{ self, other };
             res.grad = 0.0;
-            res._op = "+";
+            res._op = .add;
             return res;
         }
 
@@ -30,7 +45,7 @@ pub const Graph = struct {
             const res: *Value = self.graph.val(self.data * other.data);
             res._prev = .{ self, other };
             res.grad = 0.0;
-            res._op = "*";
+            res._op = .mul;
             return res;
         }
 
@@ -39,8 +54,23 @@ pub const Graph = struct {
             return self;
         }
 
+        pub fn backward(self: *vSelf) void {
+            switch (self._op) {
+                .none => {},
+                .add => {
+                    self._prev[0].?.grad += self.grad;
+                    self._prev[1].?.grad += self.grad;
+                },
+                .mul => {
+                    self._prev[0].?.grad += self.grad;
+                    self._prev[1].?.grad += self.grad;
+                },
+            }
+        }
+
         // help per function
         // TODO : in future might wnat to  do separate value children etc etc
+        // TODO : FIX THIS FOR taged enum
         /// format for *Value
         pub fn format(self: vSelf, writer: *std.Io.Writer) std.Io.Writer.Error!void {
             try writer.print("{s} :(data={d}, prev={{", .{ self.label, self.data });
@@ -71,6 +101,7 @@ pub const Graph = struct {
             .graph = self,
             .data = num,
             .grad = 0.0,
+            ._op = .none,
         };
 
         return temp;
