@@ -22,7 +22,12 @@ const Op = union(enum) {
 pub const Graph = struct {
     const Self = @This();
 
+    gpa: std.mem.Allocator = undefined,
     arena: std.heap.ArenaAllocator = undefined,
+
+    //this is for backward tracing
+    verticies: std.ArrayList(*Value) = .empty,
+    visited: std.AutoArrayHashMapUnmanaged(*Value, void) = .empty,
 
     pub const Value = struct {
         const vSelf = @This();
@@ -65,7 +70,8 @@ pub const Graph = struct {
             return self;
         }
 
-        pub fn backward(self: *vSelf) void {
+        // healper function
+        fn _backward(self: *vSelf) void {
             switch (self._op) {
                 .none => {},
                 .add => {
@@ -79,6 +85,13 @@ pub const Graph = struct {
                 .tanh => {
                     self._prev[0].?.grad += (1 - (self.data * self.data)) * self.grad;
                 },
+            }
+        }
+
+        pub fn backward(vself: *vSelf, self: *Self) void {
+            vself.grad = 1.0;
+            for (self.verticies.items) |vertex| {
+                vertex._backward();
             }
         }
 
@@ -98,6 +111,7 @@ pub const Graph = struct {
     };
 
     pub fn init(self: *Self, gpa: std.mem.Allocator) void {
+        self.gpa = gpa;
         self.arena = std.heap.ArenaAllocator.init(gpa);
     }
 
@@ -116,5 +130,22 @@ pub const Graph = struct {
         };
 
         return temp;
+    }
+
+    pub fn buildGraphTest(self: *Self, v: *Value) void {
+        self.buildGraph(v) catch @panic("can not build graph");
+        std.mem.reverse(*Value, self.verticies.items);
+    }
+
+    pub fn buildGraph(self: *Self, v: *Value) !void {
+        if (!self.visited.contains(v)) {
+            try self.visited.put(self.gpa, v, {});
+            for (v._prev) |maybe_child| {
+                if (maybe_child) |child| {
+                    try self.buildGraph(child);
+                }
+            }
+            try self.verticies.append(self.gpa, v);
+        }
     }
 };

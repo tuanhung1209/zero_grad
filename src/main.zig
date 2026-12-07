@@ -14,6 +14,6 @@ pub fn main(init: std.process.Init) anyerror!void {
     g.init(gpa);
     defer g.deinit();
 
-    // TODO : maybe provide example like andjei to both learn and show
+    // TODO : reuse trace in draw dot for auto call backward
     ex2(gpa);
 }

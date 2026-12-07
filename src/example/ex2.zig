@@ -43,14 +43,14 @@ pub fn ex2(gpa: std.mem.Allocator) void {
     // base case
     o.grad = 1.0;
     // finaally the power of code
-    o.backward();
-    n.backward();
-    b.backward();
-    x1w1x2w2.backward();
-    x1w1.backward();
-    x2w2.backward();
+    //o.backward();
+    //n.backward();
+    //b.backward();
+    //x1w1x2w2.backward();
+    //x1w1.backward();
+    //x2w2.backward();
 
-    std.debug.print("{f}", .{x2w2});
-
+    g.buildGraphTest(o);
+    o.backward(&g);
     draw_dot(o);
 }
