@@ -134,13 +134,14 @@ fn drawDotImpl(alloc: std.mem.Allocator, root: *Value) !void {
         try vnodes.append(alloc, vn);
         try val_to_vnode.put(alloc, v, val_idx);
 
-        if (v._op.len > 0) {
+        if (v._op != .none) {
+            const op_string: []const u8 = v._op.to_string();
             const op_idx = vnodes.items.len;
             vnodes.items[val_idx].paired_op_idx = op_idx;
             try vnodes.append(alloc, .{
                 .kind = .op,
                 .value_ptr = v,
-                .op_label = try std.fmt.allocPrintSentinel(alloc, "{s}", .{v._op}, 0),
+                .op_label = try std.fmt.allocPrintSentinel(alloc, "{s}", .{op_string}, 0),
                 .paired_val_idx = val_idx,
             });
             try val_to_opnode.put(alloc, v, op_idx);

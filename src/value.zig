@@ -1,20 +1,28 @@
 const std = @import("std");
 
+const exp = std.math.exp;
+
 // can do this way or each op with dedicated pointer function
 const Op = union(enum) {
     none,
     add,
     mul,
-    pow,
     tanh,
+
+    pub fn to_string(self: Op) []const u8 {
+        return switch (self) {
+            .none => "",
+            .add => "+",
+            .mul => "*",
+            .tanh => "tanh",
+        };
+    }
 };
 
 pub const Graph = struct {
-    // might need to have arena allocator
     const Self = @This();
 
     arena: std.heap.ArenaAllocator = undefined,
-    //io: std.Io = undefined,
 
     pub const Value = struct {
         const vSelf = @This();
@@ -22,12 +30,6 @@ pub const Graph = struct {
         graph: *Graph = undefined,
         label: []const u8 = "",
 
-        // TODO :
-        // _backward it gonna be hard to implement here
-
-        // deffitenly tagged union will come into play
-        // bassicly _backward have to check what this node when doing op
-        // have what effect and what function to call when that *Value get call backward
         data: f64 = undefined,
         grad: f64 = undefined,
         _prev: [2]?*Value = .{ null, null },
@@ -49,6 +51,15 @@ pub const Graph = struct {
             return res;
         }
 
+        pub fn tanh(self: *vSelf) *Value {
+            const n: f64 = self.data;
+            const res: *Value = self.graph.val((exp(2 * n) - 1) / (exp(2 * n) + 1));
+            res._prev = .{ self, null };
+            res.grad = 0.0;
+            res._op = .tanh;
+            return res;
+        }
+
         pub fn named(self: *vSelf, name: []const u8) *vSelf {
             self.label = name;
             return self;
@@ -58,30 +69,30 @@ pub const Graph = struct {
             switch (self._op) {
                 .none => {},
                 .add => {
-                    self._prev[0].?.grad += self.grad;
-                    self._prev[1].?.grad += self.grad;
+                    self._prev[0].?.grad += 1.0 * self.grad;
+                    self._prev[1].?.grad += 1.0 * self.grad;
                 },
                 .mul => {
-                    self._prev[0].?.grad += self.grad;
-                    self._prev[1].?.grad += self.grad;
+                    self._prev[0].?.grad += self._prev[1].?.data * self.grad;
+                    self._prev[1].?.grad += self._prev[0].?.data * self.grad;
+                },
+                .tanh => {
+                    self._prev[0].?.grad += (1 - (self.data * self.data)) * self.grad;
                 },
             }
         }
 
-        // help per function
         // TODO : in future might wnat to  do separate value children etc etc
-        // TODO : FIX THIS FOR taged enum
-        /// format for *Value
-        pub fn format(self: vSelf, writer: *std.Io.Writer) std.Io.Writer.Error!void {
+        pub fn format(self: *vSelf, writer: *std.Io.Writer) std.Io.Writer.Error!void {
             try writer.print("{s} :(data={d}, prev={{", .{ self.label, self.data });
             if (self._prev[0]) |c0| try writer.print("{d}", .{c0.data});
             if (self._prev[1]) |c1| try writer.print(", {d}}}", .{c1.data});
-            if (std.mem.eql(u8, self._op, "")) {
+            if (self._op == .none) {
                 try writer.print("}})", .{});
                 return;
             }
             try writer.print(", grad={d}", .{self.grad});
-            try writer.print(", op={s}", .{self._op});
+            try writer.print(", op={s}", .{self._op.to_string()});
             try writer.print(")", .{});
         }
     };

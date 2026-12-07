@@ -15,18 +15,42 @@ pub fn ex2(gpa: std.mem.Allocator) void {
     // weight w1, w2
     const w1: *Value = g.val(-3.0).named("w1");
     const w2: *Value = g.val(1.0).named("w2");
-    // bias of the neuron b
-    const b: *Value = g.val(6.7).named("b");
+    // bias of the neuron b (6.88 for easy number backpropagate)
+    const b: *Value = g.val(6.8813753870195432).named("b");
     // output x1*w1 + x2*w2 + b
     const x1w1: *Value = (x1.mul(w1)).named("x1*w1");
     const x2w2: *Value = (x2.mul(w2)).named("x2*w2");
     const x1w1x2w2: *Value = (x1w1.add(x2w2)).named("x1w1 + x2w2");
     const n: *Value = (x1w1x2w2.add(b)).named("n");
-
     // activation function down here refrence : 3b1b nn
-    // base case
-    n.grad = 1.0;
-    //
+    const o: *Value = n.tanh().named("o");
 
-    draw_dot(n);
+    //{
+    //    o.grad = 1.0;
+    //    // use derivitive of tanh which is 1 - tanhx ^ 2
+    //    n.grad = 0.5;
+    //    // + distributor
+    //    x1w1.grad = 0.5;
+    //    x2w2.grad = 0.5;
+    //    // chain rule with * swap backward
+    //    x1.grad = x1w1.grad * w1.data;
+    //    w1.grad = x1w1.grad * x1.data;
+    //    // same with x2w2
+    //    x2.grad = x2w2.grad * w2.data;
+    //    w2.grad = x2w2.grad * x2.data;
+    //}
+
+    // base case
+    o.grad = 1.0;
+    // finaally the power of code
+    o.backward();
+    n.backward();
+    b.backward();
+    x1w1x2w2.backward();
+    x1w1.backward();
+    x2w2.backward();
+
+    std.debug.print("{f}", .{x2w2});
+
+    draw_dot(o);
 }
