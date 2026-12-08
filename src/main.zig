@@ -5,6 +5,7 @@ const draw_dot = @import("draw_dot.zig").draw_dot;
 
 const ex1 = @import("example/ex1.zig").ex1;
 const ex2 = @import("example/ex2.zig").ex2;
+const ex3 = @import("example/ex3.zig").ex3;
 
 pub fn main(init: std.process.Init) anyerror!void {
     //const io = init.io;
@@ -14,6 +15,5 @@ pub fn main(init: std.process.Init) anyerror!void {
     g.init(gpa);
     defer g.deinit();
 
-    // TODO : reuse trace in draw dot for auto call backward
-    ex2(gpa);
+    ex3(gpa);
 }

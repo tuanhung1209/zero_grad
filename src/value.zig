@@ -1,19 +1,27 @@
 const std = @import("std");
 
-const exp = std.math.exp;
+const std_exp = std.math.exp;
 
 // can do this way or each op with dedicated pointer function
 const Op = union(enum) {
     none,
     add,
+    sub,
     mul,
+    div,
+    exp,
+    pow: f64,
     tanh,
 
     pub fn to_string(self: Op) []const u8 {
         return switch (self) {
             .none => "",
             .add => "+",
+            .sub => "-",
             .mul => "*",
+            .div => "/",
+            .exp => "e^",
+            .pow => "^",
             .tanh => "tanh",
         };
     }
@@ -48,6 +56,14 @@ pub const Graph = struct {
             return res;
         }
 
+        pub fn sub(self: *vSelf, other: *Value) *Value {
+            const res: *Value = self.graph.val(self.data - other.data);
+            res._prev = .{ self, other };
+            res.grad = 0.0;
+            res._op = .sub;
+            return res;
+        }
+
         pub fn mul(self: *vSelf, other: *Value) *Value {
             const res: *Value = self.graph.val(self.data * other.data);
             res._prev = .{ self, other };
@@ -56,12 +72,36 @@ pub const Graph = struct {
             return res;
         }
 
+        pub fn div(self: *vSelf, other: *Value) *Value {
+            const res: *Value = self.graph.val(self.data / other.data);
+            res._prev = .{ self, other };
+            res.grad = 0.0;
+            res._op = .div;
+            return res;
+        }
+
+        pub fn exp(self: *vSelf) *Value {
+            const res: *Value = self.graph.val(std_exp(self.data));
+            res._prev = .{ self, null };
+            res.grad = 0.0;
+            res._op = .exp;
+            return res;
+        }
+
         pub fn tanh(self: *vSelf) *Value {
             const n: f64 = self.data;
-            const res: *Value = self.graph.val((exp(2 * n) - 1) / (exp(2 * n) + 1));
+            const res: *Value = self.graph.val((std_exp(2 * n) - 1) / (std_exp(2 * n) + 1));
             res._prev = .{ self, null };
             res.grad = 0.0;
             res._op = .tanh;
+            return res;
+        }
+
+        pub fn pow(self: *vSelf, num: f64) *Value {
+            const res: *Value = self.graph.val(std.math.pow(f64, self.data, num));
+            res._prev = .{ self, null };
+            res.grad = 0.0;
+            res._op = Op{ .pow = num };
             return res;
         }
 
@@ -78,9 +118,23 @@ pub const Graph = struct {
                     self._prev[0].?.grad += 1.0 * self.grad;
                     self._prev[1].?.grad += 1.0 * self.grad;
                 },
+                .sub => {
+                    self._prev[0].?.grad -= 1.0 * self.grad;
+                    self._prev[1].?.grad -= 1.0 * self.grad;
+                },
                 .mul => {
                     self._prev[0].?.grad += self._prev[1].?.data * self.grad;
                     self._prev[1].?.grad += self._prev[0].?.data * self.grad;
+                },
+                .div => {
+                    self._prev[0].?.grad += self._prev[1].?.data / self.grad;
+                    self._prev[1].?.grad += self._prev[0].?.data / self.grad;
+                },
+                .exp => {
+                    self._prev[0].?.grad += self.data * self.grad;
+                },
+                .pow => |num| {
+                    self._prev[0].?.grad += num * std.math.pow(f64, self._prev[0].?.data, num - 1) * self.grad;
                 },
                 .tanh => {
                     self._prev[0].?.grad += (1 - (self.data * self.data)) * self.grad;
