@@ -48,36 +48,75 @@ pub const Graph = struct {
         _prev: [2]?*Value = .{ null, null },
         _op: Op = .none,
 
-        pub fn add(self: *vSelf, other: *Value) *Value {
-            const res: *Value = self.graph.val(self.data + other.data);
-            res._prev = .{ self, other };
-            res.grad = 0.0;
-            res._op = .add;
-            return res;
+        pub fn add(self: *vSelf, other: anytype) *Value {
+            switch (@TypeOf(other)) {
+                *Value => {
+                    const res: *Value = self.graph.val(self.data + other.data);
+                    res._prev = .{ self, other };
+                    res.grad = 0.0;
+                    res._op = .add;
+                    return res;
+                },
+                else => {
+                    const temp: *Value = self.graph.val(other);
+                    const res: *Value = self.graph.val(self.data + temp.data);
+                    res._prev = .{ self, temp };
+                    res.grad = 0.0;
+                    res._op = .add;
+                    return res;
+                },
+            }
         }
 
-        pub fn sub(self: *vSelf, other: *Value) *Value {
-            const res: *Value = self.graph.val(self.data - other.data);
-            res._prev = .{ self, other };
-            res.grad = 0.0;
-            res._op = .sub;
-            return res;
+        pub fn sub(self: *vSelf, other: anytype) *Value {
+            switch (@TypeOf(other)) {
+                *Value => {
+                    const res: *Value = self.graph.val(self.data - other.data);
+                    res._prev = .{ self, other };
+                    res.grad = 0.0;
+                    res._op = .sub;
+                    return res;
+                },
+                else => {
+                    const temp: *Value = self.graph.val(other);
+                    const res: *Value = self.graph.val(self.data - temp.data);
+                    res._prev = .{ self, temp };
+                    res.grad = 0.0;
+                    res._op = .sub;
+                    return res;
+                },
+            }
         }
 
-        pub fn mul(self: *vSelf, other: *Value) *Value {
-            const res: *Value = self.graph.val(self.data * other.data);
-            res._prev = .{ self, other };
-            res.grad = 0.0;
-            res._op = .mul;
-            return res;
+        pub fn mul(self: *vSelf, other: anytype) *Value {
+            switch (@TypeOf(other)) {
+                *Value => {
+                    const res: *Value = self.graph.val(self.data * other.data);
+                    res._prev = .{ self, other };
+                    res.grad = 0.0;
+                    res._op = .mul;
+                    return res;
+                },
+                else => {
+                    const temp: *Value = self.graph.val(other);
+                    const res: *Value = self.graph.val(self.data * temp.data);
+                    res._prev = .{ self, temp };
+                    res.grad = 0.0;
+                    res._op = .mul;
+                    return res;
+                },
+            }
         }
 
-        pub fn div(self: *vSelf, other: *Value) *Value {
-            const res: *Value = self.graph.val(self.data / other.data);
-            res._prev = .{ self, other };
-            res.grad = 0.0;
-            res._op = .div;
-            return res;
+        pub fn div(self: *vSelf, other: anytype) *Value {
+            switch (@TypeOf(other)) {
+                *Value => {
+                    return self.mul(other.pow(-1));
+                },
+                else => {
+                    return self.mul(self.graph.val(other).pow(-1));
+                },
+            }
         }
 
         pub fn exp(self: *vSelf) *Value {
@@ -119,7 +158,7 @@ pub const Graph = struct {
                     self._prev[1].?.grad += 1.0 * self.grad;
                 },
                 .sub => {
-                    self._prev[0].?.grad -= 1.0 * self.grad;
+                    self._prev[0].?.grad += 1.0 * self.grad;
                     self._prev[1].?.grad -= 1.0 * self.grad;
                 },
                 .mul => {
@@ -127,8 +166,10 @@ pub const Graph = struct {
                     self._prev[1].?.grad += self._prev[0].?.data * self.grad;
                 },
                 .div => {
-                    self._prev[0].?.grad += self._prev[1].?.data / self.grad;
-                    self._prev[1].?.grad += self._prev[0].?.data / self.grad;
+                    const a = self._prev[0].?;
+                    const b = self._prev[1].?;
+                    a.grad += (1.0 / b.data) * self.grad;
+                    b.grad += (-a.data / (b.data * b.data)) * self.grad;
                 },
                 .exp => {
                     self._prev[0].?.grad += self.data * self.grad;
@@ -170,6 +211,8 @@ pub const Graph = struct {
     }
 
     pub fn deinit(self: *Self) void {
+        self.verticies.deinit(self.gpa);
+        self.visited.deinit(self.gpa);
         self.arena.deinit();
     }
 

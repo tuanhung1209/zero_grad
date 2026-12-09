@@ -14,7 +14,7 @@ pub fn build(b: *std.Build) void {
     const raylib_dep = b.dependency("raylib_zig", .{
         .target = target,
         .optimize = optimize,
-        .platform = .rgfw,
+        .platform = .glfw,
         // for the joystick bug (temp only)
         .config = "-fno-sanitize=undefined",
     });

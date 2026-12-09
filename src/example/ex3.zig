@@ -4,7 +4,7 @@ const Value = @import("../value.zig").Graph.Value;
 const draw_dot = @import("../draw_dot.zig").draw_dot;
 
 /// This example is second example with tanh break up
-pub fn ex2(gpa: std.mem.Allocator) void {
+pub fn ex3(gpa: std.mem.Allocator) void {
     var g: Graph = .{};
     g.init(gpa);
     defer g.deinit();
@@ -24,7 +24,9 @@ pub fn ex2(gpa: std.mem.Allocator) void {
     const n: *Value = (x1w1x2w2.add(b)).named("n");
     // activation function down here refrence : 3b1b nn
     // ---
-    const o: *Value = n.tanh().named("o");
+    const e: *Value = ((n.mul(2)).exp()).named("e");
+    const o: *Value = ((e.sub(1)).div(e.add(1))).named("o");
+
     // ---
 
     //{
