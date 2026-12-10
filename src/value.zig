@@ -31,6 +31,12 @@ pub const Graph = struct {
     const Self = @This();
 
     gpa: std.mem.Allocator = undefined,
+    per_arena: std.heap.ArenaAllocator = undefined,
+    // plan for future for itermidiate value save the need weights
+    // for persistance_arena
+    one_arena: std.heap.ArenaAllocator = undefined,
+
+    // TEMP
     arena: std.heap.ArenaAllocator = undefined,
 
     //this is for backward tracing
@@ -207,17 +213,23 @@ pub const Graph = struct {
 
     pub fn init(self: *Self, gpa: std.mem.Allocator) void {
         self.gpa = gpa;
+        self.per_arena = std.heap.ArenaAllocator.init(gpa);
+        self.one_arena = std.heap.ArenaAllocator.init(gpa);
+        // TEMP
         self.arena = std.heap.ArenaAllocator.init(gpa);
     }
 
     pub fn deinit(self: *Self) void {
         self.verticies.deinit(self.gpa);
         self.visited.deinit(self.gpa);
+        self.per_arena.deinit();
+        self.one_arena.deinit();
+        // TEMP
         self.arena.deinit();
     }
 
     pub fn val(self: *Self, num: f64) *Value {
-        const temp: *Value = self.arena.allocator().create(Value) catch @panic("out of mem");
+        const temp: *Value = self.one_arena.allocator().create(Value) catch @panic("out of mem");
 
         temp.* = .{
             .graph = self,
