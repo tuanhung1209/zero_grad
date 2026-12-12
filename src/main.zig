@@ -4,6 +4,8 @@ const helper = @import("helper.zig");
 const Graph = @import("value.zig").Graph;
 const Value = @import("value.zig").Graph.Value;
 const Neuron = @import("neuron.zig").Neuron;
+const Layer = @import("neuron.zig").Layer;
+const MLP = @import("neuron.zig").MLP;
 const draw_dot = @import("draw_dot.zig").draw_dot;
 
 const ex1 = @import("example/ex1.zig").ex1;
@@ -21,12 +23,17 @@ pub fn main(init: std.process.Init) anyerror!void {
     g.init(gpa);
     defer g.deinit();
 
-    var n: Neuron = Neuron.init(&g, 2) catch @panic("can not create neuron");
     // TODO : add a arraly init for graph
-    const v_arr: [2]*Value = [2]*Value{ g.val(2.0), g.val(3.0) };
-    const temp: *Value = n.call(&v_arr);
-    std.debug.print("{f}", .{temp});
+    var Mlp: MLP = MLP.init(&g, 3, &.{ 4, 4, 1 }) catch @panic("can not mlp");
+    const v_arr: [3]*Value = [3]*Value{ g.val(2.0), g.val(3.0), g.val(-1.0) };
 
-    draw_dot(temp);
+    const outputs: []const *Value = Mlp.call(&g, &v_arr);
+
+    // NOTE : temp
+    for (outputs) |temp| {
+        std.debug.print("{f}\n", .{temp});
+    }
+
+    //draw_dot(temp);
     //ex3(gpa);
 }
