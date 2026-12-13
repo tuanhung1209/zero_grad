@@ -7,35 +7,43 @@ const Graph = @import("value.zig").Graph;
 pub const Neuron = struct {
     const Self = @This();
 
+    graph: *Graph,
     weights: []*Value,
     bias: *Value,
-    // Maybe an activation value in here might work
 
-    pub fn init(g: *Graph, inputs: usize) !@This() {
+    pub fn init(g: *Graph, inputs: usize) !Self {
         const weights = try g.per_arena.allocator().alloc(*Value, inputs);
         for (weights) |*w| {
-            w.* = g.val(helper.getRandomInRange(f64, -1.0, 1.0));
+            w.* = g.param(helper.getRandomInRange(f64, -1.0, 1.0));
         }
         return .{
+            .graph = g,
             .weights = weights,
-            .bias = g.val(helper.getRandomInRange(f64, -1.0, 1.0)),
+            .bias = g.param(helper.getRandomInRange(f64, -1.0, 1.0)),
         };
     }
 
-    // TODO : should fix this to use for
     pub fn call(self: *Self, arr_input: []const *Value) *Value {
         var acc = self.bias;
         for (arr_input, self.weights) |input, weight| {
             acc = acc.add(weight.mul(input));
         }
-        // FIX : not everything is tanh
+        // TODO : not everything is tanh
         return acc.tanh();
+    }
+
+    pub fn parameters(self: *Self) ![]*Value {
+        const params = try self.graph.per_arena.allocator().alloc(*Value, self.weights.len + 1); // +1 for bias
+        @memcpy(params[0..self.weights.len], self.weights);
+        params[self.weights.len] = self.bias;
+        return params;
     }
 };
 
 pub const Layer = struct {
     const Self = @This();
 
+    graph: *Graph,
     neurons: []Neuron,
 
     // TODO : addin deminsion checker so not get out of bound
@@ -46,21 +54,35 @@ pub const Layer = struct {
             const neuron: Neuron = Neuron.init(g, inputs) catch @panic("can not init Neuron");
             neurons[i] = neuron;
         }
-        return Self{ .neurons = neurons };
+        return Self{ .graph = g, .neurons = neurons };
     }
 
-    pub fn call(self: *Self, g: *Graph, arr_input: []const *Value) []const *Value {
-        const neurons_act = g.per_arena.allocator().alloc(*Value, self.neurons.len) catch @panic("help");
+    pub fn call(self: *Self, arr_input: []const *Value) []const *Value {
+        const neurons_act = self.graph.per_arena.allocator().alloc(*Value, self.neurons.len) catch @panic("help");
         for (self.neurons, neurons_act) |*neuron, *neuron_act| {
             neuron_act.* = neuron.call(arr_input);
         }
         return neurons_act;
+    }
+
+    pub fn parameters(self: *Self) ![]*Value {
+        const params = try self.graph.per_arena.allocator().alloc(
+            *Value,
+            self.neurons.len * (self.neurons[0].weights.len + 1), // * for each neuron
+        );
+        for (self.neurons, 0..) |*neuron, i| {
+            const start: usize = i * (neuron.weights.len + 1); // bias is always len = 1
+            @memcpy(params[start .. start + neuron.weights.len], neuron.weights);
+            params[start + neuron.weights.len] = neuron.bias;
+        }
+        return params;
     }
 };
 
 pub const MLP = struct {
     const Self = @This();
 
+    graph: *Graph,
     layers: []Layer,
 
     pub fn init(g: *Graph, inputs: u64, layer_outputs: []const u64) !Self {
@@ -70,17 +92,40 @@ pub const MLP = struct {
             layers[i] = try Layer.init(g, n_prev, n_out);
             n_prev = n_out;
         }
-        return .{ .layers = layers };
+        return .{ .graph = g, .layers = layers };
     }
 
-    // TODO : would it be better for every parameter to have a graph refrence for arena ?
-    // but is gonna be so messy
-    pub fn call(self: *Self, g: *Graph, arr_input: []const *Value) []const *Value {
-        // BUG : but this have to return multiple neuron .data ???
+    pub fn call(self: *Self, arr_input: []const *Value) []const *Value {
         var out_layer = arr_input;
         for (self.layers) |*layer| {
-            out_layer = layer.call(g, out_layer);
+            out_layer = layer.call(out_layer);
         }
         return out_layer;
+    }
+
+    pub fn parameters(self: *Self) ![]*Value {
+        // NOTE : there probaly a better arimathic way to do this but my brain small
+        var count: usize = 0;
+        for (self.layers) |*layer| {
+            for (layer.neurons) |*neuron| {
+                count += neuron.weights.len + 1;
+            }
+        }
+
+        const params = try self.graph.per_arena.allocator().alloc(*Value, count);
+
+        // NOTE : there probaly a better arimathic way to do this but my brain small
+        var i: usize = 0;
+        for (self.layers) |*layer| {
+            for (layer.neurons) |*neuron| {
+                for (neuron.weights) |weight| {
+                    params[i] = weight;
+                    i += 1;
+                }
+                params[i] = neuron.bias;
+                i += 1;
+            }
+        }
+        return params;
     }
 };

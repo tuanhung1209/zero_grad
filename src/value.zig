@@ -32,8 +32,6 @@ pub const Graph = struct {
 
     gpa: std.mem.Allocator = undefined,
     per_arena: std.heap.ArenaAllocator = undefined,
-    // plan for future for itermidiate value save the need weights
-    // for persistance_arena
     one_arena: std.heap.ArenaAllocator = undefined,
 
     // TEMP
@@ -238,6 +236,19 @@ pub const Graph = struct {
 
     pub fn val(self: *Self, num: f64) *Value {
         const temp: *Value = self.one_arena.allocator().create(Value) catch @panic("out of mem");
+
+        temp.* = .{
+            .graph = self,
+            .data = num,
+            .grad = 0.0,
+            ._op = .none,
+        };
+
+        return temp;
+    }
+
+    pub fn param(self: *Self, num: f64) *Value {
+        const temp: *Value = self.per_arena.allocator().create(Value) catch @panic("out of mem");
 
         temp.* = .{
             .graph = self,
