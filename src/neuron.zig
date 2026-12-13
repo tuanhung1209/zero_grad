@@ -24,13 +24,11 @@ pub const Neuron = struct {
 
     // TODO : should fix this to use for
     pub fn call(self: *Self, arr_input: []const *Value) *Value {
-        const arr_len: u32 = @intCast(arr_input.len);
         var acc = self.bias;
-        var i: u32 = 0;
-        while (i < arr_len) : (i += 1) {
-            acc = acc.add(self.weights[i].mul(arr_input[i]));
+        for (arr_input, self.weights) |input, weight| {
+            acc = acc.add(weight.mul(input));
         }
-        // FIX: not everything is tanh
+        // FIX : not everything is tanh
         return acc.tanh();
     }
 };

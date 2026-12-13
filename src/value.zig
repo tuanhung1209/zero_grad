@@ -228,6 +228,14 @@ pub const Graph = struct {
         self.arena.deinit();
     }
 
+    pub fn array(self: *Self, nums: []const f64) []*Value {
+        const v_array = self.per_arena.allocator().alloc(*Value, nums.len) catch @panic("can not init value");
+        for (v_array, nums) |*value, num| {
+            value.* = self.val(num);
+        }
+        return v_array;
+    }
+
     pub fn val(self: *Self, num: f64) *Value {
         const temp: *Value = self.one_arena.allocator().create(Value) catch @panic("out of mem");
 
