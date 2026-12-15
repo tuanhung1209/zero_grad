@@ -8,16 +8,10 @@ visualization.
 
 ## Demo
 
-<!-- 📷 SCREENSHOT: save a picture of the draw_dot window as docs/screenshot.png -->
-![computation graph visualizer](docs/screenshot.png)
-
-<!-- 🎞️ GIF (optional): record a short clip of dragging/zooming + training output as docs/demo.gif -->
-<!-- ![demo](docs/demo.gif) -->
-
-> **Where to put media:** create a `docs/` folder in the repo root and save
-> images there (`docs/screenshot.png`, `docs/demo.gif`), then uncomment the
-> GIF line above. GitHub renders anything under ~10 MB inline; for GIFs keep
-> it under ~5 MB so pages load fast.
+<!-- 🎞️ GIF: convert the recording to a gif, e.g.
+     ffmpeg -i assets/demo.mp4 -vf "fps=10,scale=800:-1:flags=lanczos" assets/demo.gif
+     (a committed .gif renders inline with image syntax, unlike .mp4) -->
+![draw_dot visualizer demo](assets/demo.gif)
 
 ## Features
 
@@ -81,6 +75,10 @@ Things micrograd has that zero_grad doesn't (yet):
 - [ ] Gradient tests (micrograd's `test_engine.py` checks every op against
       PyTorch) — at minimum against hand-computed values
 - [ ] A `zig test` step in `build.zig`
+
+## License
+
+Distributed under the [MIT License](LICENSE). © 2026 imsuchatcode
 
 ## Acknowledgments
 
